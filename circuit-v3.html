@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>《电路》期末精准刷题工作台 · 上下卷无纸化小程序</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 20px;
+    }
+    .progress-bar-mini {
+      width: 64px; height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-mini > div {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    /* Main Workspace */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view-panel {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* ================= VIEW 1: PDF STUDIO ================= */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 35;
+    }
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    .pdf-sidebar {
+      width: 300px;
+      height: 100%;
+      min-height: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+      z-index: 40;
+    }
+    .pdf-sidebar.desktop-collapsed {
+      display: none;
+    }
+
+    .sidebar-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      flex-shrink: 0;
+    }
+    .sidebar-top-bar strong {
+      font-size: 13px;
+      color: var(--text);
+    }
+    .btn-close-sidebar {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-close-sidebar:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .sidebar-section {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vol-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .vol-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .vol-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .vol-btn small {
+      display: block;
+      font-weight: 400;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Fix: label must be display:block so it never overlaps vol-switcher */
+    .upload-box {
+      display: block;
+      width: 100%;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 9px 10px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      cursor: pointer;
+      background: #fafcff;
+      transition: all 0.15s;
+    }
+    .upload-box:hover, .upload-box.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .upload-box input { display: none; }
+
+    .checklist-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px calc(48px + env(safe-area-inset-bottom));
+    }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .chip-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .chap-group { margin-bottom: 14px; }
+    .chap-header {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 8px;
+      background: var(--surface-soft);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .badge-star { background: #fef3c7; color: #b45309; }
+    .badge-check { background: #dbeafe; color: #1d4ed8; }
+    .badge-normal { background: #f1f5f9; color: #475569; }
+
+    .q-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .q-pill {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 4px;
+      font-size: 11.5px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.12s;
+      position: relative;
+      user-select: none;
+    }
+    .q-pill:hover { border-color: var(--primary); }
+    .q-pill.mastered {
+      background: var(--success-soft);
+      border-color: #86efac;
+      color: #15803d;
+      font-weight: 600;
+    }
+    .q-pill.review {
+      background: var(--warn-soft);
+      border-color: #fcd34d;
+      color: #b45309;
+      font-weight: 600;
+    }
+    .q-pill .err-dot {
+      position: absolute;
+      top: -5px; right: -5px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      line-height: 16px;
+      font-weight: 700;
+    }
+
+    /* PDF Main Canvas Area */
+    .pdf-main {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    .pdf-toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .btn:hover { background: var(--surface-soft); border-color: #cbd5e1; }
+    .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-warn { background: var(--warn-soft); color: #b45309; border-color: #fde68a; }
+    .btn-danger { background: var(--danger-soft); color: #b91c1c; border-color: #fecaca; }
+
+    .color-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .color-dot.active { border-color: #0f172a; transform: scale(1.15); }
+
+    .page-input {
+      width: 44px;
+      padding: 4px 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .pdf-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 12px 12px calc(48px + env(safe-area-inset-bottom));
+      position: relative;
+    }
+    .pdf-stage {
+      position: relative;
+      background: #fff;
+      box-shadow: 0 6px 24px rgba(15,23,42,0.16);
+      border-radius: 4px;
+      display: none;
+      margin: 0 auto;
+    }
+    #pdfCanvas { display: block; }
+    #drawCanvas {
+      position: absolute;
+      top: 0; left: 0;
+      pointer-events: none;
+      touch-action: none;
+    }
+    #drawCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+    .empty-state {
+      max-width: 520px;
+      margin: 24px auto;
+      background: var(--surface);
+      padding: 24px 20px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .empty-state h2 { font-size: 17px; margin-bottom: 10px; }
+    .empty-state p { font-size: 13px; color: var(--text-muted); line-height: 1.65; margin-bottom: 14px; }
+    .quick-drop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .quick-drop-card {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--surface-soft);
+    }
+    .quick-drop-card:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .quick-drop-card strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+    .quick-drop-card span { font-size: 11px; color: var(--text-muted); }
+
+    /* ================= VIEW 2: ERRATA & SYLLABUS ================= */
+    .scroll-page {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 16px calc(56px + env(safe-area-inset-bottom));
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .section-card h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .errata-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .errata-item {
+      border: 1px solid #fecaca;
+      background: #fffafa;
+      border-radius: 10px;
+      padding: 13px;
+    }
+    .errata-item h3 {
+      font-size: 13px;
+      color: #b91c1c;
+      margin-bottom: 6px;
+    }
+    .errata-item p {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .formula-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+    .formula-card h3 {
+      font-size: 13.5px;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .formula-card ul {
+      padding-left: 16px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #334155;
+    }
+    .redline-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #92400e;
+      margin-bottom: 16px;
+    }
+
+    /* ================= VIEW 3: TOOLS (PHASOR CALC + SCRATCHPAD) ================= */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      min-height: calc(100dvh - 130px);
+    }
+    .calc-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .calc-box h3 { font-size: 15px; margin-bottom: 10px; }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .input-row label { font-size: 12px; width: 42px; color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+    }
+    .calc-result {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.7;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+    .scratchpad-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 380px;
+      box-shadow: var(--shadow);
+    }
+    .scratch-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #scratchCanvas {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal h3 { font-size: 15.5px; color: var(--danger); margin-bottom: 10px; }
+    .modal p { font-size: 13.5px; line-height: 1.7; color: #334155; margin-bottom: 16px; }
+
+    /* Responsive Mobile & Tablet */
+    @media (max-width: 900px) {
+      header { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+      .header-stats { display: none; }
+      .nav-tabs { width: 100%; justify-content: space-between; }
+      .nav-tab { flex: 1; text-align: center; padding: 6px 6px; font-size: 12px; }
+      .tools-grid { grid-template-columns: 1fr; min-height: auto; }
+      .scratchpad-wrap { height: 400px; }
+    }
+    @media (max-width: 768px) {
+      .brand p { display: none; }
+      .pdf-sidebar {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: min(86vw, 330px);
+        height: 100dvh;
+        box-shadow: 8px 0 30px rgba(15, 23, 42, 0.28);
+      }
+      .pdf-sidebar.mobile-open {
+        display: flex;
+      }
+      .pdf-toolbar {
+        padding: 6px 8px;
+        gap: 5px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .pdf-toolbar::-webkit-scrollbar { display: none; }
+      .pdf-viewport {
+        padding: 8px 6px calc(56px + env(safe-area-inset-bottom));
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">Ω</div>
+    <div>
+      <h1>《电路》期末无纸化刷题工作台</h1>
+      <p>邱关源第5版 · 上下卷80题打卡 + PDF原图手写批注 + 7大勘误防坑</p>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('pdf', this)">📄 PDF刷题台</button>
+    <button class="nav-tab" onclick="switchView('errata', this)">⚠️ 考纲与勘误</button>
+    <button class="nav-tab" onclick="switchView('tools', this)">🧮 相量 & 草稿纸</button>
+  </div>
+
+  <div class="header-stats">
+    <div class="progress-pill">
+      <span>总进度 <strong id="statText">0/80</strong></span>
+      <div class="progress-bar-mini"><div id="statBar"></div></div>
+    </div>
+    <button class="btn" onclick="exportProgress()" title="备份打卡进度">💾 备份</button>
+    <button class="btn" onclick="document.getElementById('importJson').click()" title="恢复打卡进度">📂 恢复</button>
+    <input type="file" id="importJson" accept=".json" style="display:none" onchange="importProgress(event)" />
+  </div>
+</header>
+
+<main>
+  <!-- ==================== VIEW 1: PDF WORKBENCH ==================== -->
+  <section id="view-pdf" class="view-panel active">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+    <aside class="pdf-sidebar" id="pdfSidebar">
+      <div class="sidebar-top-bar">
+        <strong>📋 题单与卷别 (<span id="sidebarStatText">0/80</span>)</strong>
+        <button class="btn-close-sidebar" onclick="closeSidebar()">✕ 收起</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">
+          <span>1. 切换卷别 / 加载 PDF</span>
+        </div>
+        <div class="vol-switcher">
+          <button class="vol-btn active" id="btnVol1" onclick="selectVolume(1)">
+            上卷（1~7章）
+            <small id="vol1Status">49题 · 未加载</small>
+          </button>
+          <button class="vol-btn" id="btnVol2" onclick="selectVolume(2)">
+            下卷（8~13,16章）
+            <small id="vol2Status">31题 · 未加载</small>
+          </button>
+        </div>
+        <label class="upload-box" id="dropZone">
+          <input type="file" id="pdfFileInput" accept="application/pdf" />
+          📥 点击或拖拽导入当前卷 PDF<br/>
+          <span style="font-size:10px; opacity:0.8">（同目录放 part1.pdf / part2.pdf 自动加载）</span>
+        </label>
+      </div>
+
+      <div class="sidebar-section" style="padding-bottom:8px;">
+        <div class="sidebar-title">
+          <span>2. 刷题打卡（单击切换状态）</span>
+          <span style="font-size:10px; font-weight:400;">白→✅→🔁</span>
+        </div>
+        <div class="filter-row">
+          <button class="chip-btn active" onclick="setFilter('all', this)">全部</button>
+          <button class="chip-btn" onclick="setFilter('todo', this)">未刷</button>
+          <button class="chip-btn" onclick="setFilter('review', this)">🔁 复盘</button>
+          <button class="chip-btn" onclick="setFilter('mastered', this)">✅ 掌握</button>
+        </div>
+      </div>
+
+      <div class="checklist-scroll" id="checklistContainer"></div>
+    </aside>
+
+    <div class="pdf-main">
+      <div class="pdf-toolbar">
+        <div class="tool-group">
+          <button class="btn btn-primary" onclick="toggleSidebar()" title="展开/收起题单">☰ 题单</button>
+          <button class="btn" onclick="changePage(-1)">◀</button>
+          <input type="number" id="pageNumInput" class="page-input" value="1" min="1" onchange="goToPage(this.value)" />
+          <span style="font-size:12px; color:var(--text-muted); white-space:nowrap;">/<span id="pageCount">0</span></span>
+          <button class="btn" onclick="changePage(1)">▶</button>
+        </div>
+
+        <div class="tool-group">
+          <button class="btn btn-warn" id="btnAnsJump" onclick="toggleAnswerJump()" title="在题目页与答案页之间一键来回跳">⚡ 答案</button>
+          <button class="btn" onclick="setAnswerStartPage()" title="把当前页设为本卷答案起始页">📌 设答案页</button>
+        </div>
+
+        <div class="tool-group">
+          <button class="btn active" id="modeBrowse" onclick="setDrawMode('browse')">👆</button>
+          <button class="btn" id="modePen" onclick="setDrawMode('pen')">✏️</button>
+          <button class="btn" id="modeHighlight" onclick="setDrawMode('highlight')">🖍️</button>
+          <button class="btn" id="modeEraser" onclick="setDrawMode('eraser')">🧽</button>
+          <span class="color-dot active" style="background:#dc2626" onclick="setPenColor('#dc2626', this)"></span>
+          <span class="color-dot" style="background:#2563eb" onclick="setPenColor('#2563eb', this)"></span>
+          <span class="color-dot" style="background:#0f172a" onclick="setPenColor('#0f172a', this)"></span>
+          <button class="btn" onclick="undoStroke()" title="撤销上一笔">↩️</button>
+          <button class="btn btn-danger" onclick="clearPageStrokes()" title="清空本页笔迹">🗑️</button>
+        </div>
+
+        <div class="tool-group">
+          <button class="btn" onclick="fitWidth()" title="自适应屏幕宽度">📐 适宽</button>
+          <button class="btn" onclick="changeScale(-0.15)">－</button>
+          <span id="scaleLabel" style="font-size:11.5px; min-width:36px; text-align:center;">100%</span>
+          <button class="btn" onclick="changeScale(0.15)">＋</button>
+        </div>
+      </div>
+
+      <div class="pdf-viewport" id="pdfViewport">
+        <div class="empty-state" id="emptyState">
+          <h2>🎉 打印机坏了也不慌，直接无纸化开刷！</h2>
+          <p>
+            把你的<strong>《电路》上卷 / 下卷 PDF</strong>直接拖进来，所有 42 张电路原图高清渲染，自带<strong>屏幕手写演草笔、一键跳答案对照、80题掌握/复盘打卡</strong>。
+          </p>
+          <div class="quick-drop-grid">
+            <div class="quick-drop-card" onclick="triggerUpload(1)">
+              <strong>📘 导入上卷 PDF</strong>
+              <span>第 1~7 章 · 49题 + 27张原图</span>
+            </div>
+            <div class="quick-drop-card" onclick="triggerUpload(2)">
+              <strong>📙 导入下卷 PDF</strong>
+              <span>第 8~13, 16 章 · 31题 + 15张原图</span>
+            </div>
+          </div>
+          <p style="font-size:11.5px; margin-bottom:0;">
+            💡 <strong>部署自动加载小技巧</strong>：把本 HTML 命名为 <code>index.html</code>，将上下卷分别命名为 <code>part1.pdf</code> 和 <code>part2.pdf</code> 放在同一文件夹即可自动加载！
+          </p>
+        </div>
+
+        <div class="pdf-stage" id="pdfStage">
+          <canvas id="pdfCanvas"></canvas>
+          <canvas id="drawCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: ERRATA & SYLLABUS ==================== -->
+  <section id="view-errata" class="view-panel">
+    <div class="scroll-page">
+      <div class="container">
+        <div class="redline-banner">
+          <strong>🚨 考纲防超纲红线（零超纲提醒）：</strong><br/>
+          • <strong>上卷第 7 章</strong>：严控范围，不考二阶全响应与冲激/阶跃响应。<br/>
+          • <strong>下卷彻底剔除</strong>：第 13 章不考 §13-5～§13-7（三相高次谐波、指数傅里叶级数、傅里叶积分）；<strong>第 14、15、17 章全章不考</strong>；第 16 章仅考前三节（§16-1～§16-3），绝不涉及转移函数、二端口连接与回转器。
+        </div>
+
+        <div class="section-card">
+          <h2>⚠️ 原笔记 / 板书已核实 7 大勘误红榜（刷题务必防坑！）</h2>
+          <div class="errata-list" id="errataGrid"></div>
+        </div>
+
+        <div class="section-card">
+          <h2>⚡ 零基础核心口诀与高频避坑速查</h2>
+          <div class="formula-grid">
+            <div class="formula-card">
+              <h3>第 1~2 章：等效变换与输入电阻</h3>
+              <ul>
+                <li><strong>等电位法</strong>：导线直接相连的点标同一字母，把端口 a、b 放两端重画标准串并联图。</li>
+                <li><strong>对外等效、对内不等效</strong>：用实际电源互换求原电路<strong>内部</strong>支路电流/功率时，求出端口量后必须回原图算。</li>
+                <li><strong>分流公式方向坑</strong>：支路电流与总电流反向时只加一个负号，切勿负负得正。</li>
+                <li><strong>含受控源求 R<sub>i</sub></strong>：一律用<strong>外加电源法</strong>（端口加 U 求 I 或加 I 求 U，注意“下正上负”方向）。</li>
+                <li><strong>Y–Δ 互换</strong>：对称网络 R<sub>Δ</sub> = 3 R<sub>Y</sub>，R<sub>Y</sub> = R<sub>Δ</sub> / 3。</li>
+              </ul>
+            </div>
+            <div class="formula-card">
+              <h3>第 3 章：一般分析法（★必考大题）</h3>
+              <ul>
+                <li><strong>独立方程数</strong>：独立 KCL = n − 1；独立 KVL = b − (n − 1)。</li>
+                <li><strong>网孔电流法</strong>：公共支路含电流源<strong>不能套标准互阻</strong>，须设端电压 U<sub>x</sub> 并补约束方程；相邻网孔电流在公共电阻上同向取正、反向取负。</li>
+                <li><strong>节点电压法</strong>：无伴电压源优先选一端接地降阶；与理想电流源串联的电阻是<strong>虚支路</strong>，不计入自电导；方程右边绝不能重复写入电阻支路控制量！</li>
+              </ul>
+            </div>
+            <div class="formula-card">
+              <h3>第 6~7 章：储能元件与一阶电路</h3>
+              <ul>
+                <li><strong>直流稳态</strong>：电容开路、电感短路。</li>
+                <li><strong>换路定则</strong>：u<sub>C</sub>(0<sub>+</sub>) = u<sub>C</sub>(0<sub>−</sub>)，i<sub>L</sub>(0<sub>+</sub>) = i<sub>L</sub>(0<sub>−</sub>)（仅状态量不能跃变！非状态量必须画 0<sub>+</sub> 等效电路重算）。</li>
+                <li><strong>三要素法</strong>：f(t) = f(∞) + [f(0<sub>+</sub>) − f(∞)] e<sup>−t/τ</sup>，其中 τ = R<sub>eq</sub>C 或 L/R<sub>eq</sub>。</li>
+              </ul>
+            </div>
+            <div class="formula-card">
+              <h3>第 8~9 章：相量法与正弦稳态</h3>
+              <ul>
+                <li><strong>基准统一</strong>：sin(ωt + φ) = cos(ωt + φ − 90°)，考试默认余弦基准；相量与时域函数<strong>不能划等号</strong>。</li>
+                <li><strong>阻抗与性质</strong>：Z = U̇ / İ，阻抗角 φ > 0 呈感性，φ < 0 呈容性。</li>
+                <li><strong>功率与匹配</strong>：S = √(P² + Q²)，λ = P/S；最大功率共轭匹配 Z<sub>L</sub> = Z<sub>eq</sub>*，P<sub>max</sub> = U<sub>oc</sub>² / (4 R<sub>eq</sub>)。</li>
+              </ul>
+            </div>
+            <div class="formula-card">
+              <h3>第 10 章：耦合电感与理想变压器</h3>
+              <ul>
+                <li><strong>同名端口诀</strong>：两电流同时流入（或同时流出）同名端，互感项与自感项<strong>同号（取正）</strong>；一进一出<strong>反号（取负）</strong>。</li>
+                <li><strong>去耦等效</strong>：顺串 L<sub>eq</sub> = L₁ + L₂ + 2M；反串 L<sub>eq</sub> = L₁ + L₂ − 2M；同侧 T 形去耦三臂为 (L₁−M)、(L₂−M)、M。</li>
+                <li><strong>理想变压器</strong>：U̇₁ = n U̇₂，İ₁ = −İ₂ / n（一进一出取正），折合输入阻抗 Z<sub>in</sub> = n² Z<sub>L</sub>。</li>
+              </ul>
+            </div>
+            <div class="formula-card">
+              <h3>第 11~13、16 章：谐振、三相与二端口</h3>
+              <ul>
+                <li><strong>非正弦周期</strong>：有效值按各次谐波平方和开根号；<strong>异频不产生平均功率</strong>，各次谐波分开算阻抗。</li>
+                <li><strong>二端口存在性</strong>：仅含单个串联阻抗时 <strong>[Z] 不存在</strong>；仅含单个并联电导时 <strong>[Y] 不存在</strong>（det([Z])=0 不可逆，切勿盲目套用 [Y]=[Z]⁻¹）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: PHASOR CALC & SCRATCHPAD ==================== -->
+  <section id="view-tools" class="view-panel">
+    <div class="scroll-page">
+      <div class="tools-grid">
+        <div class="calc-box">
+          <h3>🧮 电路专用：复数 / 相量互化计算器</h3>
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+            正弦稳态算阻抗、相量加减乘除必备，告别手算三角函数出错！
+          </p>
+
+          <strong style="font-size:12px; display:block; margin-bottom:6px;">① 直角坐标 (a + jb) → 极坐标 (r∠θ°)</strong>
+          <div class="input-row">
+            <label>实部 a</label><input type="number" id="rectA" value="3" step="any" />
+            <label>虚部 b</label><input type="number" id="rectB" value="4" step="any" />
+          </div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="calcRectToPolar()">转换极坐标</button>
+
+          <strong style="font-size:12px; display:block; margin-bottom:6px;">② 极坐标 (r∠θ°) → 直角坐标 (a + jb)</strong>
+          <div class="input-row">
+            <label>模值 r</label><input type="number" id="polR" value="220" step="any" />
+            <label>角度 θ°</label><input type="number" id="polDeg" value="-60" step="any" />
+          </div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="calcPolarToRect()">转换直角坐标</button>
+
+          <strong style="font-size:12px; display:block; margin-bottom:6px;">③ 两个复数四则运算 (Z₁ ⊕ Z₂)</strong>
+          <div class="input-row">
+            <label>Z₁</label>
+            <input type="number" id="z1a" placeholder="实部" value="1" step="any" />
+            <input type="number" id="z1b" placeholder="虚部" value="1" step="any" />
+          </div>
+          <div class="input-row">
+            <label>Z₂</label>
+            <input type="number" id="z2a" placeholder="实部" value="2" step="any" />
+            <input type="number" id="z2b" placeholder="虚部" value="-2" step="any" />
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px;">
+            <button class="btn" style="justify-content:center" onclick="calcOp('+')">+</button>
+            <button class="btn" style="justify-content:center" onclick="calcOp('-')">−</button>
+            <button class="btn" style="justify-content:center" onclick="calcOp('*')">×</button>
+            <button class="btn" style="justify-content:center" onclick="calcOp('/')">÷</button>
+            <button class="btn" style="justify-content:center" onclick="calcOp('//')">//并联</button>
+          </div>
+          <div class="calc-result" id="calcOutput">点击上方按钮开始计算…</div>
+        </div>
+
+        <div class="scratchpad-wrap">
+          <div class="scratch-toolbar">
+            <strong style="font-size:14px;">📝 独立电子草稿纸</strong>
+            <div class="tool-group" style="flex-wrap:wrap;">
+              <button class="btn active" id="scPenBtn" onclick="setScratchMode('pen')">✏️ 笔</button>
+              <button class="btn" id="scEraserBtn" onclick="setScratchMode('eraser')">🧽 橡皮</button>
+              <span class="color-dot active" id="scDotBlack" style="background:#0f172a" onclick="setScratchColor('#0f172a', this)" title="黑笔"></span>
+              <span class="color-dot" id="scDotBlue" style="background:#2563eb" onclick="setScratchColor('#2563eb', this)" title="蓝笔"></span>
+              <span class="color-dot" id="scDotRed" style="background:#dc2626" onclick="setScratchColor('#dc2626', this)" title="红笔"></span>
+              <button class="btn" onclick="undoScratch()" title="撤回上一笔">↩️ 撤回</button>
+              <button class="btn" onclick="redoScratch()" title="恢复上一笔">↪️ 重做</button>
+              <button class="btn btn-danger" onclick="clearScratch()" title="清空草稿纸">🗑️ 清空</button>
+            </div>
+          </div>
+          <canvas id="scratchCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Errata Detail Modal -->
+<div class="modal-backdrop" id="errataModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle">⚠️ 勘误提醒</h3>
+    <p id="modalBody"></p>
+    <div style="text-align:right">
+      <button class="btn btn-primary" onclick="closeModal()">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 1. DATA: 80 QUESTIONS & 7 ERRATA ====================
+const ERRATA_DATA = [
+  {
+    id: 'v1-q17',
+    title: '上卷 题17（原题库第13题 · 公共支路含电流源）',
+    desc: '网孔公共支路是 3Ω 串 2A 电流源，不能直接套用标准互阻公式！必须为电流源设端电压 U_x 并补写电流约束方程。'
+  },
+  {
+    id: 'v1-q18',
+    title: '上卷 题18（原题库第14题 · 节点电导草稿）',
+    desc: '原笔记草稿左侧串联电导等效误写成了 R=，实际应为等效电导 G_eq=（串联电导满足倒数相加，即 G1G2/(G1+G2)）。'
+  },
+  {
+    id: 'v1-q28',
+    title: '上卷 题28（原题库第22题 · 最大功率传输）',
+    desc: '原笔记终值单位误写为 1/3 Ω，功率单位必须为 1/3 W！'
+  },
+  {
+    id: 'v1-q33',
+    title: '上卷 题33（原题库第25题 · 一阶RC时间常数）',
+    desc: '板书右侧等效图底部电阻被随手标成 R2，实际应为 R3（最终公式 Ri = R1 + R3 正确）。'
+  },
+  {
+    id: 'v1-q32',
+    title: '上卷 题32（考纲母题8 · 一阶非状态量）',
+    desc: '板书将状态量初值 u_C(0+)=6V 误代入了电阻电压公式，且把 1μF 简算成了 1F；正确结果为 u(0+)=4V，τ=1μs，u(t)=2+2e^(-10^6 t) V。'
+  },
+  {
+    id: 'v2-q8',
+    title: '下卷 题8（原题库第35题 · 耦合电感反串）',
+    desc: '板书末尾将电压相量 3∠0° V 误写成了 3∠0° A，电压表读数单位应为 3 V！'
+  },
+  {
+    id: 'v2-q15',
+    title: '下卷 题15（原题库第42题 · 二端口单并联支路）',
+    desc: '重大避坑！板书末尾误写了 [Y] = [Z]^(-1)，但本题 det([Z]) = 0 不可逆，[Y] 参数矩阵根本不存在！'
+  }
+];
+
+const ERRATA_MAP = {};
+ERRATA_DATA.forEach(e => ERRATA_MAP[e.id] = e);
+
+function makeRange(prefix, labelPrefix, start, end) {
+  const arr = [];
+  for (let i = start; i <= end; i++) {
+    arr.push({ id: `${prefix}${i}`, label: `${labelPrefix}${i}` });
+  }
+  return arr;
+}
+
+const SYLLABUS = {
+  1: [
+    { name: '第一章 电路模型和电路定律', badge: '✓ 勾选重点', badgeClass: 'badge-check',
+      items: [...makeRange('v1-b', '基础', 1, 3), ...makeRange('v1-q', '题', 1, 4)] },
+    { name: '第二章 电阻电路等效变换', badge: '✓ 勾选重点', badgeClass: 'badge-check',
+      items: [...makeRange('v1-b', '基础', 4, 5), ...makeRange('v1-q', '题', 5, 12)] },
+    { name: '第三章 电阻电路一般分析', badge: '★ 必考大题', badgeClass: 'badge-star',
+      items: [...makeRange('v1-b', '基础', 6, 7), ...makeRange('v1-q', '题', 13, 20)] },
+    { name: '第四章 电路定理', badge: '✓ 勾选重点', badgeClass: 'badge-check',
+      items: [...makeRange('v1-b', '基础', 8, 9), ...makeRange('v1-q', '题', 21, 28)] },
+    { name: '第五章 含运算放大器电路', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v1-q', '题', 29, 31)] },
+    { name: '第六章 储能元件（新增补齐）', badge: '考纲必考', badgeClass: 'badge-check',
+      items: [...makeRange('v1-b', '基础', 10, 12)] },
+    { name: '第七章 一阶电路时域分析', badge: '✓ 勾选重点', badgeClass: 'badge-check',
+      items: [...makeRange('v1-b', '基础', 13, 14), ...makeRange('v1-q', '题', 32, 35)] }
+  ],
+  2: [
+    { name: '第八、九章 相量法与正弦稳态', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 1, 4), ...makeRange('v2-q', '题', 1, 4)] },
+    { name: '第十章 含有耦合电感的电路', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 5, 6), ...makeRange('v2-q', '题', 5, 8)] },
+    { name: '第十一章 电路的频率响应', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 7, 8), ...makeRange('v2-q', '题', 9, 9)] },
+    { name: '第十二章 三相电路', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 9, 11), ...makeRange('v2-q', '题', 10, 11)] },
+    { name: '第十三章 非正弦周期电流电路', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 12, 13), ...makeRange('v2-q', '题', 12, 14)] },
+    { name: '第十六章 二端口网络（前三节）', badge: '常规必考', badgeClass: 'badge-normal',
+      items: [...makeRange('v2-b', '基础', 14, 16), ...makeRange('v2-q', '题', 15, 15)] }
+  ]
+};
+
+// ==================== 2. STATE & PERSISTENCE ====================
+const STORAGE_KEY = 'circuit_exam_progress_v1';
+let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let currentVol = 1;
+let currentFilter = 'all';
+
+const volState = {
+  1: { pdfDoc: null, pageNum: 1, totalPages: 0, answerStart: null, lastQuestionPage: 1, inAnswerView: false, strokes: {} },
+  2: { pdfDoc: null, pageNum: 1, totalPages: 0, answerStart: null, lastQuestionPage: 1, inAnswerView: false, strokes: {} }
+};
+let pdfScale = 1.0;
+let autoFitDone = false;
+let drawMode = 'browse';
+let penColor = '#dc2626';
+let isDrawing = false;
+let currentStroke = null;
+let renderTask = null;
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ==================== 3. NAVIGATION & SIDEBAR ====================
+function isMobile() {
+  return window.innerWidth <= 768;
+}
+
+function switchView(name, btnEl) {
+  closeSidebar();
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
+  if (name === 'tools') setTimeout(initScratchpadSize, 50);
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('pdfSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  if (isMobile()) {
+    const opening = !sidebar.classList.contains('mobile-open');
+    sidebar.classList.toggle('mobile-open', opening);
+    backdrop.classList.toggle('open', opening);
+  } else {
+    sidebar.classList.toggle('desktop-collapsed');
+  }
+}
+
+function closeSidebar() {
+  const sidebar = document.getElementById('pdfSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  if (isMobile()) {
+    sidebar.classList.remove('mobile-open');
+    backdrop.classList.remove('open');
+  } else {
+    sidebar.classList.add('desktop-collapsed');
+  }
+}
+
+function selectVolume(v) {
+  currentVol = v;
+  document.getElementById('btnVol1').classList.toggle('active', v === 1);
+  document.getElementById('btnVol2').classList.toggle('active', v === 2);
+  renderChecklist();
+  updatePdfDisplay(true);
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderChecklist();
+}
+
+function toggleQuestionStatus(id, e) {
+  if (e && e.target.classList.contains('err-dot')) return;
+  const cur = progress[id] || 'todo';
+  const next = cur === 'todo' ? 'mastered' : (cur === 'mastered' ? 'review' : 'todo');
+  if (next === 'todo') delete progress[id];
+  else progress[id] = next;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  renderChecklist();
+  updateStats();
+}
+
+function renderChecklist() {
+  const container = document.getElementById('checklistContainer');
+  container.innerHTML = '';
+  const chapters = SYLLABUS[currentVol];
+
+  chapters.forEach(chap => {
+    const filtered = chap.items.filter(item => {
+      const st = progress[item.id] || 'todo';
+      return currentFilter === 'all' || st === currentFilter;
+    });
+    if (filtered.length === 0) return;
+
+    const group = document.createElement('div');
+    group.className = 'chap-group';
+    group.innerHTML = `
+      <div class="chap-header">
+        <span>${chap.name}</span>
+        <span class="badge ${chap.badgeClass}">${chap.badge}</span>
+      </div>
+    `;
+    const grid = document.createElement('div');
+    grid.className = 'q-grid';
+
+    filtered.forEach(item => {
+      const st = progress[item.id] || 'todo';
+      const pill = document.createElement('div');
+      pill.className = `q-pill ${st !== 'todo' ? st : ''}`;
+      const icon = st === 'mastered' ? '✅ ' : (st === 'review' ? '🔁 ' : '');
+      pill.innerHTML = `${icon}${item.label}`;
+      if (ERRATA_MAP[item.id]) {
+        const dot = document.createElement('span');
+        dot.className = 'err-dot';
+        dot.textContent = '!';
+        dot.title = '含板书勘误，点击查看';
+        dot.onclick = (ev) => {
+          ev.stopPropagation();
+          showErrataModal(ERRATA_MAP[item.id]);
+        };
+        pill.appendChild(dot);
+      }
+      pill.onclick = (ev) => toggleQuestionStatus(item.id, ev);
+      grid.appendChild(pill);
+    });
+    group.appendChild(grid);
+    container.appendChild(group);
+  });
+}
+
+function updateStats() {
+  let mastered = 0;
+  Object.values(progress).forEach(v => { if (v === 'mastered') mastered++; });
+  document.getElementById('statText').textContent = `${mastered}/80`;
+  document.getElementById('sidebarStatText').textContent = `${mastered}/80`;
+  document.getElementById('statBar').style.width = `${(mastered / 80) * 100}%`;
+}
+
+function renderErrataPage() {
+  const grid = document.getElementById('errataGrid');
+  grid.innerHTML = ERRATA_DATA.map(e => `
+    <div class="errata-item">
+      <h3>${e.title}</h3>
+      <p>${e.desc}</p>
+    </div>
+  `).join('');
+}
+
+function showErrataModal(item) {
+  document.getElementById('modalTitle').textContent = '⚠️ ' + item.title;
+  document.getElementById('modalBody').textContent = item.desc;
+  document.getElementById('errataModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('errataModal').classList.remove('open');
+}
+
+// ==================== 4. PDF LOADER & RENDERER ====================
+function triggerUpload(vol) {
+  selectVolume(vol);
+  document.getElementById('pdfFileInput').click();
+}
+
+document.getElementById('pdfFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) loadPdfFile(file, currentVol);
+  e.target.value = '';
+});
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') loadPdfFile(file, currentVol);
+});
+
+async function loadPdfFile(file, vol) {
+  if (!window.pdfjsLib) {
+    alert('PDF.js 尚未加载完成，请确保网络畅通后刷新页面。');
+    return;
+  }
+  const arrayBuffer = await file.arrayBuffer();
+  await initPdfFromData(arrayBuffer, vol);
+  if (isMobile()) closeSidebar();
+}
+
+async function tryAutoLoadDeployedPdfs() {
+  if (!window.pdfjsLib || location.protocol === 'file:') return;
+  const pairs = [{ vol: 1, url: './part1.pdf' }, { vol: 2, url: './part2.pdf' }];
+  for (const p of pairs) {
+    try {
+      const resp = await fetch(p.url);
+      if (resp.ok) {
+        const buf = await resp.arrayBuffer();
+        await initPdfFromData(buf, p.vol);
+      }
+    } catch (_) {}
+  }
+}
+
+async function initPdfFromData(data, vol) {
+  const pdfDoc = await pdfjsLib.getDocument({ data }).promise;
+  const st = volState[vol];
+  st.pdfDoc = pdfDoc;
+  st.totalPages = pdfDoc.numPages;
+  st.pageNum = 1;
+  if (!st.answerStart) st.answerStart = Math.max(2, Math.floor(pdfDoc.numPages * 0.65));
+
+  document.getElementById(`vol${vol}Status`).textContent = `${vol===1?'49题':'31题'} · 已加载(${pdfDoc.numPages}页)`;
+  if (vol === currentVol) updatePdfDisplay(true);
+}
+
+async function fitWidth() {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  const page = await st.pdfDoc.getPage(st.pageNum);
+  const baseViewport = page.getViewport({ scale: 1 });
+  const viewportEl = document.getElementById('pdfViewport');
+  const availWidth = Math.max(260, viewportEl.clientWidth - (isMobile() ? 14 : 36));
+  pdfScale = Math.min(2.2, Math.max(0.45, +(availWidth / baseViewport.width).toFixed(2)));
+  document.getElementById('scaleLabel').textContent = Math.round(pdfScale * 100) + '%';
+  renderCurrentPage();
+}
+
+async function updatePdfDisplay(shouldFit = false) {
+  const st = volState[currentVol];
+  const empty = document.getElementById('emptyState');
+  const stage = document.getElementById('pdfStage');
+  if (!st.pdfDoc) {
+    empty.style.display = 'block';
+    stage.style.display = 'none';
+    document.getElementById('pageCount').textContent = '0';
+    document.getElementById('pageNumInput').value = 1;
+    return;
+  }
+  empty.style.display = 'none';
+  stage.style.display = 'block';
+  document.getElementById('pageCount').textContent = st.totalPages;
+  document.getElementById('pageNumInput').value = st.pageNum;
+  updateAnswerBtnLabel();
+  if (shouldFit || !autoFitDone) {
+    autoFitDone = true;
+    await fitWidth();
+  } else {
+    renderCurrentPage();
+  }
+}
+
+async function renderCurrentPage() {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  if (renderTask) { try { renderTask.cancel(); } catch (_) {} }
+
+  const page = await st.pdfDoc.getPage(st.pageNum);
+  const viewport = page.getViewport({ scale: pdfScale });
+  const pdfCanvas = document.getElementById('pdfCanvas');
+  const drawCanvas = document.getElementById('drawCanvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+  pdfCanvas.width = Math.floor(viewport.width * dpr);
+  pdfCanvas.height = Math.floor(viewport.height * dpr);
+  pdfCanvas.style.width = `${viewport.width}px`;
+  pdfCanvas.style.height = `${viewport.height}px`;
+
+  drawCanvas.width = Math.floor(viewport.width);
+  drawCanvas.height = Math.floor(viewport.height);
+  drawCanvas.style.width = `${viewport.width}px`;
+  drawCanvas.style.height = `${viewport.height}px`;
+
+  const ctx = pdfCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  renderTask = page.render({ canvasContext: ctx, viewport });
+  try { await renderTask.promise; } catch (_) {}
+  redrawPageStrokes();
+}
+
+function changePage(delta) {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  const target = Math.min(st.totalPages, Math.max(1, st.pageNum + delta));
+  if (target !== st.pageNum) {
+    st.pageNum = target;
+    document.getElementById('pageNumInput').value = target;
+    renderCurrentPage();
+    document.getElementById('pdfViewport').scrollTop = 0;
+  }
+}
+
+function goToPage(val) {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  const p = Math.min(st.totalPages, Math.max(1, parseInt(val, 10) || 1));
+  st.pageNum = p;
+  document.getElementById('pageNumInput').value = p;
+  renderCurrentPage();
+}
+
+function changeScale(delta) {
+  pdfScale = Math.min(2.5, Math.max(0.45, +(pdfScale + delta).toFixed(2)));
+  document.getElementById('scaleLabel').textContent = Math.round(pdfScale * 100) + '%';
+  renderCurrentPage();
+}
+
+function setAnswerStartPage() {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  st.answerStart = st.pageNum;
+  alert(`已将第 ${st.pageNum} 页设为本卷「参考答案起始页」，之后点击「⚡ 答案」可一键来回切换！`);
+}
+
+function toggleAnswerJump() {
+  const st = volState[currentVol];
+  if (!st.pdfDoc) return;
+  if (!st.inAnswerView) {
+    st.lastQuestionPage = st.pageNum;
+    st.pageNum = st.answerStart || Math.floor(st.totalPages * 0.65);
+    st.inAnswerView = true;
+  } else {
+    st.pageNum = st.lastQuestionPage || 1;
+    st.inAnswerView = false;
+  }
+  document.getElementById('pageNumInput').value = st.pageNum;
+  updateAnswerBtnLabel();
+  renderCurrentPage();
+  document.getElementById('pdfViewport').scrollTop = 0;
+}
+
+function updateAnswerBtnLabel() {
+  const st = volState[currentVol];
+  document.getElementById('btnAnsJump').textContent = st.inAnswerView ? '↩️ 回题目' : '⚡ 答案';
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') changePage(1);
+  if (e.key === 'ArrowLeft') changePage(-1);
+  if (e.key === 'Escape') closeSidebar();
+});
+
+// ==================== 5. CANVAS DRAWING OVERLAY ====================
+const drawCanvas = document.getElementById('drawCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+
+function setDrawMode(mode) {
+  drawMode = mode;
+  ['Browse', 'Pen', 'Highlight', 'Eraser'].forEach(m => {
+    document.getElementById('mode' + m).classList.toggle('active', m.toLowerCase() === mode);
+  });
+  drawCanvas.classList.toggle('drawing', mode !== 'browse');
+}
+
+function setPenColor(c, el) {
+  penColor = c;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+  if (drawMode === 'browse' || drawMode === 'eraser') setDrawMode('pen');
+}
+
+function getRelPos(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) / rect.width,
+    y: (e.clientY - rect.top) / rect.height
+  };
+}
+
+drawCanvas.addEventListener('pointerdown', (e) => {
+  if (drawMode === 'browse') return;
+  isDrawing = true;
+  drawCanvas.setPointerCapture(e.pointerId);
+  const pt = getRelPos(drawCanvas, e);
+  currentStroke = { mode: drawMode, color: penColor, points: [pt] };
+});
+
+drawCanvas.addEventListener('pointermove', (e) => {
+  if (!isDrawing || !currentStroke) return;
+  currentStroke.points.push(getRelPos(drawCanvas, e));
+  redrawPageStrokes(currentStroke);
+});
+
+drawCanvas.addEventListener('pointerup', () => {
+  if (!isDrawing || !currentStroke) return;
+  isDrawing = false;
+  const st = volState[currentVol];
+  if (!st.strokes[st.pageNum]) st.strokes[st.pageNum] = [];
+  st.strokes[st.pageNum].push(currentStroke);
+  currentStroke = null;
+  redrawPageStrokes();
+});
+
+function drawOneStroke(ctx, w, h, s) {
+  if (!s.points.length) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (s.mode === 'eraser') {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = 18;
+  } else if (s.mode === 'highlight') {
+    ctx.globalAlpha = 0.28;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 16;
+  } else {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.4;
+  }
+  ctx.beginPath();
+  ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
+  for (let i = 1; i < s.points.length; i++) {
+    ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function redrawPageStrokes(tempStroke) {
+  const w = drawCanvas.width, h = drawCanvas.height;
+  drawCtx.clearRect(0, 0, w, h);
+  const st = volState[currentVol];
+  const list = st.strokes[st.pageNum] || [];
+  list.forEach(s => drawOneStroke(drawCtx, w, h, s));
+  if (tempStroke) drawOneStroke(drawCtx, w, h, tempStroke);
+}
+
+function undoStroke() {
+  const st = volState[currentVol];
+  if (st.strokes[st.pageNum] && st.strokes[st.pageNum].length) {
+    st.strokes[st.pageNum].pop();
+    redrawPageStrokes();
+  }
+}
+
+function clearPageStrokes() {
+  const st = volState[currentVol];
+  st.strokes[st.pageNum] = [];
+  redrawPageStrokes();
+}
+
+// ==================== 6. BACKUP / RESTORE ====================
+function exportProgress() {
+  const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'circuit_progress_backup.json';
+  a.click();
+}
+
+function importProgress(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      progress = JSON.parse(reader.result);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      renderChecklist();
+      updateStats();
+      alert('打卡进度已恢复！');
+    } catch (_) {
+      alert('备份文件格式不正确。');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== 7. PHASOR CALCULATOR ====================
+function fmtComplex(a, b) {
+  const r = Math.hypot(a, b);
+  const deg = Math.atan2(b, a) * 180 / Math.PI;
+  const sign = b >= 0 ? '+' : '−';
+  return `直角坐标: ${a.toFixed(4)} ${sign} j${Math.abs(b).toFixed(4)}\n极坐标:   ${r.toFixed(4)} ∠ ${deg.toFixed(2)}°`;
+}
+function calcRectToPolar() {
+  const a = parseFloat(document.getElementById('rectA').value) || 0;
+  const b = parseFloat(document.getElementById('rectB').value) || 0;
+  document.getElementById('calcOutput').textContent = fmtComplex(a, b);
+}
+function calcPolarToRect() {
+  const r = parseFloat(document.getElementById('polR').value) || 0;
+  const deg = parseFloat(document.getElementById('polDeg').value) || 0;
+  const rad = deg * Math.PI / 180;
+  document.getElementById('calcOutput').textContent = fmtComplex(r * Math.cos(rad), r * Math.sin(rad));
+}
+function calcOp(op) {
+  const a1 = parseFloat(document.getElementById('z1a').value) || 0;
+  const b1 = parseFloat(document.getElementById('z1b').value) || 0;
+  const a2 = parseFloat(document.getElementById('z2a').value) || 0;
+  const b2 = parseFloat(document.getElementById('z2b').value) || 0;
+  let ra = 0, rb = 0;
+  if (op === '+') { ra = a1 + a2; rb = b1 + b2; }
+  else if (op === '-') { ra = a1 - a2; rb = b1 - b2; }
+  else if (op === '*') { ra = a1*a2 - b1*b2; rb = a1*b2 + b1*a2; }
+  else if (op === '/') {
+    const den = a2*a2 + b2*b2;
+    if (den === 0) return document.getElementById('calcOutput').textContent = '错误：除数不能为 0';
+    ra = (a1*a2 + b1*b2) / den;
+    rb = (b1*a2 - a1*b2) / den;
+  } else if (op === '//') {
+    const na = a1*a2 - b1*b2, nb = a1*b2 + b1*a2;
+    const da = a1 + a2, db = b1 + b2;
+    const den = da*da + db*db;
+    if (den === 0) return document.getElementById('calcOutput').textContent = '错误：并联分母为 0（发生谐振开路）';
+    ra = (na*da + nb*db) / den;
+    rb = (nb*da - na*db) / den;
+  }
+  document.getElementById('calcOutput').textContent = `运算结果 (Z₁ ${op} Z₂):\n` + fmtComplex(ra, rb);
+}
+
+// ==================== 8. STANDALONE SCRATCHPAD ====================
+const scCanvas = document.getElementById('scratchCanvas');
+const scCtx = scCanvas.getContext('2d');
+let scDrawing = false;
+let scMode = 'pen'; // 'pen' | 'eraser'
+let scColor = '#0f172a';
+let scStrokes = [];
+let scRedoStack = [];
+let scCurrentStroke = null;
+
+function initScratchpadSize() {
+  const rect = scCanvas.getBoundingClientRect();
+  if (rect.width > 0 && (scCanvas.width !== Math.floor(rect.width) || scCanvas.height !== Math.floor(rect.height))) {
+    scCanvas.width = Math.floor(rect.width);
+    scCanvas.height = Math.floor(rect.height);
+    redrawScratch();
+  }
+}
+
+function setScratchMode(mode) {
+  scMode = mode;
+  document.getElementById('scPenBtn').classList.toggle('active', mode === 'pen');
+  document.getElementById('scEraserBtn').classList.toggle('active', mode === 'eraser');
+}
+
+function setScratchColor(c, el) {
+  scColor = c;
+  ['scDotBlack', 'scDotBlue', 'scDotRed'].forEach(id => {
+    const node = document.getElementById(id);
+    if (node) node.classList.remove('active');
+  });
+  if (el) el.classList.add('active');
+  setScratchMode('pen');
+}
+
+function drawScratchStroke(s) {
+  if (!s || !s.points.length) return;
+  const w = scCanvas.width, h = scCanvas.height;
+  scCtx.save();
+  scCtx.lineCap = 'round';
+  scCtx.lineJoin = 'round';
+  if (s.mode === 'eraser') {
+    scCtx.globalCompositeOperation = 'destination-out';
+    scCtx.lineWidth = 20;
+  } else {
+    scCtx.strokeStyle = s.color;
+    scCtx.lineWidth = 2.4;
+  }
+  scCtx.beginPath();
+  scCtx.moveTo(s.points[0].x * w, s.points[0].y * h);
+  if (s.points.length === 1) {
+    scCtx.lineTo(s.points[0].x * w + 0.1, s.points[0].y * h + 0.1);
+  } else {
+    for (let i = 1; i < s.points.length; i++) {
+      scCtx.lineTo(s.points[i].x * w, s.points[i].y * h);
+    }
+  }
+  scCtx.stroke();
+  scCtx.restore();
+}
+
+function redrawScratch(tempStroke) {
+  scCtx.clearRect(0, 0, scCanvas.width, scCanvas.height);
+  scStrokes.forEach(drawScratchStroke);
+  if (tempStroke) drawScratchStroke(tempStroke);
+}
+
+function undoScratch() {
+  if (!scStrokes.length) return;
+  scRedoStack.push(scStrokes.pop());
+  redrawScratch();
+}
+
+function redoScratch() {
+  if (!scRedoStack.length) return;
+  scStrokes.push(scRedoStack.pop());
+  redrawScratch();
+}
+
+function clearScratch() {
+  if (!scStrokes.length) return;
+  scStrokes = [];
+  scRedoStack = [];
+  redrawScratch();
+}
+
+scCanvas.addEventListener('pointerdown', (e) => {
+  initScratchpadSize();
+  scDrawing = true;
+  scCanvas.setPointerCapture(e.pointerId);
+  const pt = getRelPos(scCanvas, e);
+  scCurrentStroke = { mode: scMode, color: scColor, points: [pt] };
+  redrawScratch(scCurrentStroke);
+});
+
+scCanvas.addEventListener('pointermove', (e) => {
+  if (!scDrawing || !scCurrentStroke) return;
+  scCurrentStroke.points.push(getRelPos(scCanvas, e));
+  redrawScratch(scCurrentStroke);
+});
+
+function finishScratchStroke() {
+  if (!scDrawing || !scCurrentStroke) return;
+  scDrawing = false;
+  scStrokes.push(scCurrentStroke);
+  scRedoStack = [];
+  scCurrentStroke = null;
+  redrawScratch();
+}
+
+scCanvas.addEventListener('pointerup', finishScratchStroke);
+scCanvas.addEventListener('pointercancel', finishScratchStroke);
+window.addEventListener('resize', () => {
+  if (document.getElementById('view-tools').classList.contains('active')) {
+    initScratchpadSize();
+  }
+});
+
+// ==================== INIT ====================
+renderChecklist();
+updateStats();
+renderErrataPage();
+tryAutoLoadDeployedPdfs();
+</script>
+</body>
+</html>
